@@ -28,6 +28,16 @@ For the actual period change, query `return7Day` and `return30Day` along with
 `from7Day`, `from30Day`, and `observedAt` on `MarketReturnObservation`. These
 percentages use the same share prices and dates without annualization.
 
+Query `marketRouletteReturn(id: "2")` for the USDC vault's capital-weighted
+historical return. `netRouletteReturn` divides settled net roulette earnings by
+average indexed vault assets over the same period and returns a percentage.
+The window starts at the first whole UTC day with recorded capital or 90 UTC
+days before the latest observation, whichever is later. It ends at the latest
+capital or settlement observation, so it includes confirmed results from that
+day. `netRouletteEarnings` is signed and uses raw market-token units.
+Show the observation dates with the percentage. Use the share-price fields for
+the return on a share held throughout a period.
+
 For a longer-horizon historical rate, query `MarketAnnualReturn` by market ID.
 It uses 90 complete UTC days ending at `windowEnd`, refreshed on the first vault
 observation of a new UTC day. The numerator is signed settled roulette earnings

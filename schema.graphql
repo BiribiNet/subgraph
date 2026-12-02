@@ -1439,9 +1439,22 @@ type MarketAnnualReturn @entity(immutable: false) {
   vaultCapitalSeconds: BigInt
 }
 
+"Settled roulette earnings as a percentage of average vault capital over available history"
+type MarketRouletteReturn @entity(immutable: false) {
+  id: ID!
+  market: Market!
+  windowStart: BigInt!
+  windowEnd: BigInt!
+  netRouletteEarnings: BigInt!
+  vaultCapitalSeconds: BigInt!
+  netRouletteReturn: BigDecimal!
+}
+
 "Latest vault capital and cumulative exposure used to close UTC-day checkpoints"
 type MarketCapitalState @entity(immutable: false) {
   id: ID!
+  firstCompleteDay: Int!
+  earningsBeforeCurrentDay: BigInt!
   observedAt: BigInt!
   assets: BigInt!
   capitalSeconds: BigInt!

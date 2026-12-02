@@ -1,3 +1,4 @@
+import { recordMarketCapital } from "./market-annual-return"
 import { recordMarketAccounting } from "./market-accounting"
 import { BigInt, BigDecimal } from "@graphprotocol/graph-ts"
 import { DailyStat, DailyPlayer, GlobalState, HourlyVolumeSnapshot, HourlyPlayer, Market, RouletteRound } from "../../generated/schema"
@@ -96,6 +97,7 @@ export function updateRoundRevenueAggregates(round: RouletteRound, timestamp: Bi
       ["roundsCompleted", "netRevenue", "revenue", "losses", "stakersRevenue", "jackpotFunded", "infraRevenue"],
       [BigInt.fromI32(1), net, gross, net.lt(ZERO) ? ZERO.minus(net) : ZERO,
        retained.gt(ZERO) ? retained : ZERO, round.jackpotRevenue, round.infraRevenue])
+    recordMarketCapital(accountingMarket, timestamp, true)
   }
   if (round.totalBets.le(round.totalPayouts)) {
     return
