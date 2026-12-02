@@ -1420,6 +1420,37 @@ type MarketReturnObservation @entity(immutable: false) {
   from365Day: BigInt
   aprLifetime: BigDecimal
   fromLifetime: BigInt
+  "Share-price percentage change over the actual interval beginning at from7Day"
+  return7Day: BigDecimal
+  "Share-price percentage change over the actual interval beginning at from30Day"
+  return30Day: BigDecimal
+}
+
+"Annualized settled roulette earnings after allocations, divided by time-weighted vault capital"
+type MarketAnnualReturn @entity(immutable: false) {
+  id: ID!
+  market: Market!
+  windowStart: BigInt!
+  windowEnd: BigInt!
+  "Null until 90 complete UTC days of capital history are available"
+  annualizedNetRouletteReturn: BigDecimal
+  netRouletteEarnings: BigInt
+  "Integral of indexed vault assets, in raw asset units multiplied by seconds"
+  vaultCapitalSeconds: BigInt
+}
+
+"Latest vault capital and cumulative exposure used to close UTC-day checkpoints"
+type MarketCapitalState @entity(immutable: false) {
+  id: ID!
+  observedAt: BigInt!
+  assets: BigInt!
+  capitalSeconds: BigInt!
+}
+
+"Cumulative vault capital exposure at a UTC-day boundary"
+type MarketCapitalCheckpoint @entity(immutable: true) {
+  id: ID!
+  capitalSeconds: BigInt!
 }
 
 "Explicit engine receipt. Independent evidence; never added again to Transfer-derived totals."

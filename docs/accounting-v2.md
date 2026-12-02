@@ -24,6 +24,20 @@ lookback can extend by six days when events are sparse. Missing baseline => null
 never a lifetime fallback. Zero NAV with outstanding shares means a loss. No shares
 or nonpositive baseline => unavailable. Calculation version is 2.
 
+For the actual period change, query `return7Day` and `return30Day` along with
+`from7Day`, `from30Day`, and `observedAt` on `MarketReturnObservation`. These
+percentages use the same share prices and dates without annualization.
+
+For a longer-horizon historical rate, query `MarketAnnualReturn` by market ID.
+It uses 90 complete UTC days ending at `windowEnd`, refreshed on the first vault
+observation of a new UTC day. The numerator is signed settled roulette earnings
+after jackpot and infrastructure allocations. The denominator integrates the
+indexed vault assets over the same time. Deposits and withdrawals change capital
+exposure without counting as earnings. Side bets, donations, and withdrawal fees
+are outside this roulette earnings measure. The result is a simple annualized
+percentage based on historical activity. It is null until a full window with
+positive capital exposure is available. Reindex to build the capital history.
+
 Consumers must feature-detect the new schema or be released after endpoint promotion.
 Old `Market.apy*` fields remain compatible, but must not be labeled as compound APY.
 No published index or contract is upgraded merely by merging this source change.

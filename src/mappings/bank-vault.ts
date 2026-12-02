@@ -40,6 +40,7 @@ import {
 } from "../helpers/access-control"
 import { getOrCreateGlobalState } from "../helpers/globalState"
 import { calculateMarketAPYs } from "../helpers/marketApy"
+import { recordMarketCapital } from "../helpers/market-annual-return"
 import { addVaultDepositTotals, subtractVaultAssetsTotals } from "../helpers/vaultClassTotals"
 import { BPS_DENOMINATOR, ONE, ZERO } from "../helpers/number"
 import { getOrCreateDailyStats, getOrCreateHourlySnapshot } from "../helpers/aggregation"
@@ -444,6 +445,7 @@ export function handleTransfer(event: VaultShareTransfer): void {
         ? market.totalShares.minus(event.params.value)
         : ZERO
       syncMarketTotalAssets(market)
+      recordMarketCapital(market, event.block.timestamp)
       market.save()
     }
   }

@@ -1,14 +1,24 @@
 import { BigInt, BigDecimal } from "@graphprotocol/graph-ts"
 import { Market, MarketAPYSnapshot, MarketReturnObservation } from "../../generated/schema"
 import { ZERO } from "./number"
+import { recordMarketCapital } from "./market-annual-return"
+
+function observedReturn(assets: BigInt, shares: BigInt, baselineAssets: BigInt,
+  baselineShares: BigInt, from: BigInt, to: BigInt): BigDecimal | null {
+  if (shares.le(ZERO) || baselineShares.le(ZERO) || baselineAssets.le(ZERO) || to.le(from)) return null
+  const ratio = assets.times(baselineShares).toBigDecimal().div(shares.times(baselineAssets).toBigDecimal())
+  return ratio.minus(BigDecimal.fromString("1")).times(BigDecimal.fromString("100"))
+}
 
 /** Simple annualized share-price change; zero NAV is a loss, not zero performance. */
 export function observedApr(assets: BigInt, shares: BigInt, baselineAssets: BigInt,
   baselineShares: BigInt, from: BigInt, to: BigInt): BigDecimal | null {
-  if (shares.le(ZERO) || baselineShares.le(ZERO) || baselineAssets.le(ZERO) || to.le(from)) return null
-  const ratio = assets.times(baselineShares).toBigDecimal().div(shares.times(baselineAssets).toBigDecimal())
-  return ratio.minus(BigDecimal.fromString("1")).times(BigDecimal.fromString("3153600000"))
-    .div(to.minus(from).toBigDecimal())
+  return annualize(observedReturn(assets, shares, baselineAssets, baselineShares, from, to), to.minus(from))
+}
+
+function annualize(change: BigDecimal | null, elapsed: BigInt): BigDecimal | null {
+  if (change === null) return null
+  return change.times(BigDecimal.fromString("31536000")).div(elapsed.toBigDecimal())
 }
 
 function baseline(market: string, timestamp: BigInt, days: i32): MarketAPYSnapshot | null {
@@ -33,11 +43,17 @@ export function recordMarketReturns(market: Market, timestamp: BigInt, block: Bi
   const s30 = baseline(market.id, timestamp, 30)
   const s365 = baseline(market.id, timestamp, 365)
   if (s7 != null) {
-    row.apr7Day = observedApr(market.totalAssets, market.totalShares, s7.totalAssets, s7.totalShares, s7.timestamp, timestamp)
+    const change = observedReturn(market.totalAssets, market.totalShares,
+      s7.totalAssets, s7.totalShares, s7.timestamp, timestamp)
+    row.return7Day = change
+    row.apr7Day = annualize(change, timestamp.minus(s7.timestamp))
     row.from7Day = s7.timestamp
   }
   if (s30 != null) {
-    row.apr30Day = observedApr(market.totalAssets, market.totalShares, s30.totalAssets, s30.totalShares, s30.timestamp, timestamp)
+    const change = observedReturn(market.totalAssets, market.totalShares,
+      s30.totalAssets, s30.totalShares, s30.timestamp, timestamp)
+    row.return30Day = change
+    row.apr30Day = annualize(change, timestamp.minus(s30.timestamp))
     row.from30Day = s30.timestamp
   }
   if (s365 != null) {
@@ -50,4 +66,5 @@ export function recordMarketReturns(market: Market, timestamp: BigInt, block: Bi
     row.fromLifetime = market.apyLifetimeBaselineTimestamp
   }
   row.save()
+  recordMarketCapital(market, timestamp)
 }
