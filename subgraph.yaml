@@ -55,6 +55,8 @@ dataSources:
       apiVersion: 0.0.9
       language: wasm/assemblyscript
       entities:
+        - ProtocolAudience
+        - ProtocolAudienceWallet
         - GlobalState
         - GlobalRound
         - Market
@@ -434,6 +436,8 @@ dataSources:
       apiVersion: 0.0.9
       language: wasm/assemblyscript
       entities:
+        - ProtocolAudience
+        - ProtocolAudienceWallet
         - SideBet
         - SideBetSettlement
         - SideBetConfig
@@ -630,6 +634,8 @@ templates:
       apiVersion: 0.0.9
       language: wasm/assemblyscript
       entities:
+        - ProtocolAudience
+        - ProtocolAudienceWallet
         - GlobalState
         - Market
         - VaultDeposit

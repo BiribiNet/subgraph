@@ -1,3 +1,4 @@
+import { recordAudienceVaultTransition } from "./protocol-audience"
 import { BigInt, Bytes } from "@graphprotocol/graph-ts"
 import { UserMarketStats, Market } from "../../generated/schema"
 import { ZERO_ADDRESS } from "./constant"
@@ -121,9 +122,11 @@ export function recordUserMarketSbrbShares(
     stats.sbrbShares = stats.sbrbShares.minus(amount)
   }
   if (sharesBefore.equals(ZERO) && stats.sbrbShares.gt(ZERO)) {
+    if (!userAddress.equals(market.bank)) recordAudienceVaultTransition(userAddress, true)
     market.stakerCount = market.stakerCount.plus(ONE)
     market.save()
   } else if (sharesBefore.gt(ZERO) && stats.sbrbShares.equals(ZERO)) {
+    if (!userAddress.equals(market.bank)) recordAudienceVaultTransition(userAddress, false)
     if (market.stakerCount.gt(ZERO)) {
       market.stakerCount = market.stakerCount.minus(ONE)
     }

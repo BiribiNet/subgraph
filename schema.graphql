@@ -1583,3 +1583,29 @@ type TipTotal @entity(immutable: false) {
   count: BigInt!
   updatedAt: BigInt!
 }
+
+"""Latest indexed reserves of the Arbitrum One BRB/native USDC Uniswap V2 pool."""
+type BrbPoolQuote @entity(immutable: false) {
+  id: ID!
+  brbReserve: BigInt!
+  usdcReserve: BigInt!
+  """USDC per BRB. Null when either side of the pool has no liquidity."""
+  priceUsdc: BigDecimal
+  blockNumber: BigInt!
+  timestamp: BigInt!
+}
+
+"""Protocol-wide distinct wallet counts, reconstructed from indexed history."""
+type ProtocolAudience @entity(immutable: false) {
+  id: ID!
+  """Wallets that have placed at least one roulette or side bet."""
+  uniquePlayers: BigInt!
+  """Wallets with a positive share balance in at least one vault."""
+  uniqueActiveStakers: BigInt!
+}
+
+type ProtocolAudienceWallet @entity(immutable: false) {
+  id: Bytes!
+  hasPlayed: Boolean!
+  fundedVaults: Int!
+}

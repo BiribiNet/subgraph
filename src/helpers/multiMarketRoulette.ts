@@ -1,3 +1,4 @@
+import { recordAudiencePlayer } from "./protocol-audience"
 import { recordMarketAccounting } from "./market-accounting"
 import { Address, BigInt, Bytes, ethereum, log } from "@graphprotocol/graph-ts"
 import {
@@ -94,6 +95,7 @@ function trackProtocolBetStats(
   player: Bytes,
   timestamp: BigInt
 ): void {
+  recordAudiencePlayer(player)
   globalState.totalWagered = globalState.totalWagered.plus(amount)
   globalState.totalBets = globalState.totalBets.plus(BigInt.fromI32(1))
 

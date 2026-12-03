@@ -79,3 +79,15 @@ test('mainnet payout listeners filter only canonical bank outflows and preserve 
   assert.ok(!YAML.parse(prepareManifest(text, sepolia)).templates.some(item => item.name.startsWith('MarketAssetBank')));
   assert.throws(() => marketAssetFilters({ ...deployed, markets: { invalid: { bank: '0x0', asset: deployed.markets.usdc.asset } } }), /Invalid market/);
 });
+
+test('indexes BRB/USDC reserve updates from the first Arbitrum One Sync', () => {
+  const deployed = JSON.parse(readFileSync(new URL('../deployments/arbitrum-one.json', import.meta.url)));
+  const prepared = YAML.parse(prepareManifest(text, deployed));
+  const pool = prepared.dataSources.find(source => source.name === 'BrbUsdcPool');
+  assert.equal(pool.network, 'arbitrum-one');
+  assert.equal(pool.source.address, '0x848a51fad11746bca839df587c3cde450bdfb853');
+  assert.equal(pool.source.startBlock, 515105244);
+  assert.deepEqual(pool.mapping.eventHandlers, [{ event: 'Sync(uint112,uint112)', handler: 'handleBrbPoolSync' }]);
+  assert.ok(!YAML.parse(prepareManifest(text, { ...deployment, chainId: 421614 })).dataSources.some(source => source.name === 'BrbUsdcPool'));
+  assert.throws(() => prepareManifest(text, { ...deployed, startBlocks: {} }), /first Sync block/);
+});

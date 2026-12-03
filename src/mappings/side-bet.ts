@@ -1,3 +1,4 @@
+import { recordAudiencePlayer } from "../helpers/protocol-audience"
 import { Address, BigInt, log } from "@graphprotocol/graph-ts"
 import {
   ConfigAdded,
@@ -65,6 +66,7 @@ export function handleConfigRemoved(event: ConfigRemoved): void {
 }
 
 export function handleSideBetPlaced(event: SideBetPlaced): void {
+  recordAudiencePlayer(event.params.player)
   const contract = bindSideBet(event.address)
   const input = new SideBetPlacedInput(
     event.params.betId,

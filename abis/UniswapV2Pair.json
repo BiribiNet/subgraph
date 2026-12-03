@@ -1,0 +1,11 @@
+[
+  {
+    "type": "event",
+    "name": "Sync",
+    "anonymous": false,
+    "inputs": [
+      { "name": "reserve0", "type": "uint112", "indexed": false },
+      { "name": "reserve1", "type": "uint112", "indexed": false }
+    ]
+  }
+]

@@ -4,7 +4,8 @@
   "startBlock": 515103224,
   "startBlocks": {
     "brb": 515103224,
-    "jackpotFunder": 519451162
+    "jackpotFunder": 519451162,
+    "brbUsdcPool": 515105244
   },
   "deployer": "0x90416a578646be1c3b2e6aa0a2f593445ca3ebce",
   "deploymentMode": "three-markets-brb-funded",
@@ -123,6 +124,7 @@
     "workerSourceSha256": "ae93efd100a2eb822a5f6b19c309e9cb16de7a6ee8d638e66cc24e434a08832a"
   },
   "addresses": {
+    "brbUsdcPool": "0x848a51fad11746bca839df587c3cde450bdfb853",
     "brb": "0x58871cf545f8f0df790443492a80edc414df4504",
     "brbReferal": "0x6d19c9d21ce7b2670fc5f142f27d9819dd888544",
     "registry": "0x2afd5402faeb550045aea5884bcf33409a91679a",

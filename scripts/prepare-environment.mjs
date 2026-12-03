@@ -82,6 +82,26 @@ export function prepareManifest(manifestText, deployment, { candidate = false } 
     manifest.dataSources.push({ ...structuredClone(template), source: { ...template.source,
       address: deployment.addresses.tipJar.toLowerCase(), startBlock } });
   }
+  const brbPool = deployment.addresses?.brbUsdcPool;
+  const brbPoolStart = deployment.startBlocks?.brbUsdcPool;
+  if (deployment.chainId === 42161 && (brbPool !== undefined || brbPoolStart !== undefined)) {
+    if (!validAddress(brbPool) || !Number.isSafeInteger(brbPoolStart) || brbPoolStart < 1) {
+      throw new Error('BRB/USDC pool requires a valid address and explicit first Sync block.');
+    }
+    manifest.dataSources.push({
+      name: 'BrbUsdcPool',
+      kind: 'ethereum/contract',
+      network,
+      source: { abi: 'UniswapV2Pair', address: brbPool.toLowerCase(), startBlock: brbPoolStart },
+      mapping: {
+        kind: 'ethereum/events', apiVersion: '0.0.9', language: 'wasm/assemblyscript',
+        entities: ['BrbPoolQuote'],
+        abis: [{ name: 'UniswapV2Pair', file: './abis/UniswapV2Pair.json' }],
+        eventHandlers: [{ event: 'Sync(uint112,uint112)', handler: 'handleBrbPoolSync' }],
+        file: './src/mappings/brb-pool.ts',
+      },
+    });
+  }
   if (mainnetProfile(deployment)) {
     for (const source of [...manifest.dataSources, ...manifest.templates]) {
       source.mapping.eventHandlers = source.mapping.eventHandlers.flatMap(handler => {

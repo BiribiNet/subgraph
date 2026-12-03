@@ -82,6 +82,11 @@ describe('Market stakerCount', () => {
     // The old global-balance logic left market 2 at 0 here.
     assert.fieldEquals('Market', '1', 'stakerCount', '1');
     assert.fieldEquals('Market', '2', 'stakerCount', '1');
+    assert.fieldEquals('ProtocolAudience', 'protocol', 'uniqueActiveStakers', '1');
+    emitVaultShareTransfer(DEFAULT_USER, ZERO_ADDRESS, '1000000000000000000000000', 1_000_200, 2);
+    assert.fieldEquals('ProtocolAudience', 'protocol', 'uniqueActiveStakers', '1');
+    emitVaultShareTransfer(DEFAULT_USER, ZERO_ADDRESS, '2000000000000000000000000', 1_000_300, 3, TEST_BANK_2);
+    assert.fieldEquals('ProtocolAudience', 'protocol', 'uniqueActiveStakers', '0');
   });
 
   test('share transfer between users keeps stakerCount at one', () => {
