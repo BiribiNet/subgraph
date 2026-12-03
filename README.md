@@ -19,9 +19,9 @@ The mainnet build uses network-specific addresses, ABI layouts, and per-source s
 
 | Market ID | Asset | Token address | Bankroll vault proxy |
 | --- | --- | --- | --- |
-| 1 | BRB | [`0x58871cf545f8F0dF790443492a80EdC414df4504`](https://arbiscan.io/address/0x58871cf545f8F0dF790443492a80EdC414df4504) | [`0x5F9332b04b2590850c7681850cA445dDF7f64aa9`](https://arbiscan.io/address/0x5F9332b04b2590850c7681850cA445dDF7f64aa9) |
-| 2 | USDC (native) | [`0xaf88d065e77c8cC2239327C5EDb3A432268e5831`](https://arbiscan.io/address/0xaf88d065e77c8cC2239327C5EDb3A432268e5831) | [`0x46206B1C1fc631Fd6Fcf2Aa2503f9cb022dA96bA`](https://arbiscan.io/address/0x46206B1C1fc631Fd6Fcf2Aa2503f9cb022dA96bA) |
-| 3 | DAI | [`0xDA10009cBd5D07dd0CeCc66161FC93D7c9000da1`](https://arbiscan.io/address/0xDA10009cBd5D07dd0CeCc66161FC93D7c9000da1) | [`0x137dD55e422b1881Ad1566ce21E2E4F393bB37B2`](https://arbiscan.io/address/0x137dD55e422b1881Ad1566ce21E2E4F393bB37B2) |
+| 1 | [BRB](https://biribi.net/stake?market=1#staking-position) | [`0x58871cf545f8F0dF790443492a80EdC414df4504`](https://arbiscan.io/address/0x58871cf545f8F0dF790443492a80EdC414df4504) | [`0x5F9332b04b2590850c7681850cA445dDF7f64aa9`](https://arbiscan.io/address/0x5F9332b04b2590850c7681850cA445dDF7f64aa9) |
+| 2 | [USDC (native)](https://biribi.net/stake?market=2#staking-position) | [`0xaf88d065e77c8cC2239327C5EDb3A432268e5831`](https://arbiscan.io/address/0xaf88d065e77c8cC2239327C5EDb3A432268e5831) | [`0x46206B1C1fc631Fd6Fcf2Aa2503f9cb022dA96bA`](https://arbiscan.io/address/0x46206B1C1fc631Fd6Fcf2Aa2503f9cb022dA96bA) |
+| 3 | [DAI](https://biribi.net/stake?market=3#staking-position) | [`0xDA10009cBd5D07dd0CeCc66161FC93D7c9000da1`](https://arbiscan.io/address/0xDA10009cBd5D07dd0CeCc66161FC93D7c9000da1) | [`0x137dD55e422b1881Ad1566ce21E2E4F393bB37B2`](https://arbiscan.io/address/0x137dD55e422b1881Ad1566ce21E2E4F393bB37B2) |
 
 ### Mainnet event sources
 
@@ -75,6 +75,23 @@ query BiribiMarkets {
 ```
 
 Compare `_meta.block.number` with the current chain head to measure indexing lag. For a reproducible export or reconciliation, pin the query and RPC reads to the same block and check the block hash.
+
+### Reproduce a mainnet draw
+
+Round 271 is a historical example. Query the Arbitrum One deployment for the indexed result and its transaction receipts:
+
+```graphql
+query Round271 {
+  globalRounds(where: { roundNumber: "271" }) {
+    roundNumber
+    winningNumber
+    vrfTxHash
+    vrfResultTxHash
+  }
+}
+```
+
+Compare the two hashes with the [randomness request](https://arbiscan.io/tx/0xd74df4ab2dded79109a2d1e12ad7627193eb83d7eee4024b4ec42178e02f6133#eventlog) and the [result receipt](https://arbiscan.io/tx/0xed16a4d45c1dc6cf492dfe946c790619d000630aedcb5f3ec8c91523aedeb5ab#eventlog). The engine emitted `VRFResult` for round 271 with winning number 22. For the steps to check another round, see [How to verify a roulette round](https://biribi.net/learn/verify-round).
 
 ## Develop locally
 
