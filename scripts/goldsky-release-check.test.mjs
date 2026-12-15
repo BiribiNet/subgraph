@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { releaseTarget, privateEndpoint, assertCandidate, assertMarkets, releaseRpc, runReleaseCheck } from './goldsky-release-check.mjs';
-import { BRB_PROJECT_ID } from './goldsky-project.mjs';
+import { BRB_PROJECT_ID, BRB_PROJECT_NAME } from './goldsky-project.mjs';
 test('release and recovery choices cannot select another chain or arbitrary versions', () => {
   assert.equal(releaseTarget('mainnet', 'promote', '1.1.0', '1.0.0').name, 'biribi-arbitrum-one');
   assert.equal(releaseTarget('testnet', 'restore-testnet', 'validation-restore-20261017').chainId, 421614);
@@ -34,7 +34,7 @@ function fixture({ changedProd = false, drift = false, wrongMarket = false, netw
   let lists=0, promoted=false;
   const fetcher=async(url, options={}) => {
     let data;
-    if (url.endsWith('/projects')) data={ data:[{ projectId:BRB_PROJECT_ID,name:'brb',currentlyAuthenticated:true }] };
+    if (url.endsWith('/projects')) data={ data:[{ projectId:BRB_PROJECT_ID,name:BRB_PROJECT_NAME,currentlyAuthenticated:true }] };
     else if (url.endsWith('/subgraphs/'+name)) {
       lists++;
       data={data:[entry('1.0.0'),entry('1.1.0'),...(prodMissing&&!promoted?[]:[{...entry('prod'),tag:{target_version: changedProd && lists>1 ? '1.0.1' : promoted ? '1.1.0':'1.0.0'}}])]};

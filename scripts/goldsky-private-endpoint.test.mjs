@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { securePrivateEndpoint } from './goldsky-private-endpoint.mjs';
-import { BRB_PROJECT_ID } from './goldsky-project.mjs';
-const project = { data: [{ projectId: BRB_PROJECT_ID, name: 'brb', currentlyAuthenticated: true }] };
+import { BRB_PROJECT_ID, BRB_PROJECT_NAME } from './goldsky-project.mjs';
+const project = { data: [{ projectId: BRB_PROJECT_ID, name: BRB_PROJECT_NAME, currentlyAuthenticated: true }] };
 function mock({ label = '1.1.0', publicEnabled = false, privateEnabled = true, projectPayload = project, failWrite = false } = {}) {
   const writes = [];
   return { writes, fetcher: async (url, options) => {

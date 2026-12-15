@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { promoteRelease } from './goldsky-promote.mjs';
-import { BRB_PROJECT_ID } from './goldsky-project.mjs';
-const project = { data: [{ projectId: BRB_PROJECT_ID, name: 'brb', currentlyAuthenticated: true }] };
+import { BRB_PROJECT_ID, BRB_PROJECT_NAME } from './goldsky-project.mjs';
+const project = { data: [{ projectId: BRB_PROJECT_ID, name: BRB_PROJECT_NAME, currentlyAuthenticated: true }] };
 const healthy = { version: '1.0.0', health: 'healthy', synced: true, public_endpoint_enabled: false, private_endpoint_enabled: true, deployments: [{ non_fatal_errors: [] }] };
 function mock(candidate, writes, projectPayload = project, failWrite = false) {
   return async (url, options) => {
