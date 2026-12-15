@@ -2,10 +2,10 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { BRB_PROJECT_ID } from './goldsky-project.mjs';
+import { projectForSubgraph } from './goldsky-project.mjs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { goldskyToken, verifyBrbProject } from './goldsky-project.mjs';
+import { goldskyToken, verifyGoldskyProject } from './goldsky-project.mjs';
 
 const require = createRequire(new URL('../../biribi/package.json', import.meta.url));
 const { createPublicClient, fallback, http, parseAbi } = require('viem');
@@ -14,7 +14,7 @@ const journal = JSON.parse(readFileSync(new URL('journal.json', root)));
 const block = Number(journal.transactions.find(row => row.label === 'deploy routed funder').block) - 1;
 const token = goldskyToken();
 const candidateVersion = '1.1.4';
-const endpoint = version => `https://api.goldsky.com/api/private/${BRB_PROJECT_ID}/subgraphs/biribi-arbitrum-one/${version}/gn`;
+const endpoint = version => `https://api.goldsky.com/api/private/${projectForSubgraph('biribi-arbitrum-one').projectId}/subgraphs/biribi-arbitrum-one/${version}/gn`;
 const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
 const sha = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 async function query(version, query) {
@@ -28,7 +28,7 @@ async function query(version, query) {
 const unwrap = type => type.ofType ? unwrap(type.ofType) : type;
 const isList = type => type.kind === 'LIST' || !!type.ofType && isList(type.ofType);
 async function main() {
-  await verifyBrbProject(token);
+  await verifyGoldskyProject(token, 'biribi-arbitrum-one');
   const versionsResponse = await fetch('https://api.goldsky.com/api/admin/subgraph/v1/subgraphs/biribi-arbitrum-one/deployments', { headers });
   assert(versionsResponse.ok);
   const versions = (await versionsResponse.json()).data;

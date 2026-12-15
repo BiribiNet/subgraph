@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { API_BASE, BRB_PROJECT_ID, goldskyToken, verifyBrbProject, validateReleaseTarget } from './goldsky-project.mjs';
+import { API_BASE, projectForSubgraph, goldskyToken, verifyGoldskyProject, validateReleaseTarget } from './goldsky-project.mjs';
 import { promoteRelease } from './goldsky-promote.mjs';
 import { verifyTipPoints } from './verify-tip-points.mjs';
 
@@ -28,7 +28,7 @@ export function releaseTarget(network, operation, version, previous) {
 export function privateEndpoint(name, entry) {
   const url = new URL(entry.private_graphql_endpoint, API_BASE);
   if (url.origin !== API_BASE || url.username || url.password || url.search || url.hash
-      || url.pathname !== `/api/private/${BRB_PROJECT_ID}/subgraphs/${name}/${entry.version}/gn`) throw Error('Unexpected private endpoint');
+      || url.pathname !== `/api/private/${projectForSubgraph(name).projectId}/subgraphs/${name}/${entry.version}/gn`) throw Error('Unexpected private endpoint');
   return url.href;
 }
 export function assertCandidate(entry) {
@@ -113,7 +113,7 @@ export async function runReleaseCheck(env = process.env, {
   const { RELEASE_NETWORK: network, RELEASE_OPERATION: operation, VERSION: version, EXPECTED_LIVE_VERSION: previous } = env;
   const target = releaseTarget(network, operation, version, previous);
   const token = goldskyToken(env);
-  await verifyBrbProject(token, fetcher);
+  await verifyGoldskyProject(token, target.name, fetcher);
   const auth = { Authorization: `Bearer ${token}` };
   async function json(url, options = {}) {
     try {
@@ -189,7 +189,7 @@ export async function runReleaseCheck(env = process.env, {
       if (operation === 'restore-testnet' ? live : live?.tag?.target_version !== previous) throw Error('Prod changed during validation');
       report.promotionAttempted = true;
       await promoteRelease(target.name, version, token, fetcher);
-      const after = await query({ version: 'prod', private_graphql_endpoint: `/api/private/${BRB_PROJECT_ID}/subgraphs/${target.name}/prod/gn` });
+      const after = await query({ version: 'prod', private_graphql_endpoint: `/api/private/${projectForSubgraph(target.name).projectId}/subgraphs/${target.name}/prod/gn` });
       if (after?._meta?.deployment !== data._meta.deployment || after._meta.hasIndexingErrors !== false) throw Error('Promoted alias verification failed; inspect before retrying');
       report.promoted = true;
     }

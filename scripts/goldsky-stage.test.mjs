@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { credential, validateTarget, submitValidation } from './goldsky-stage-client.mjs';
 
-import { BRB_PROJECT_ID, BRB_PROJECT_NAME } from './goldsky-project.mjs';
+import { projectForSubgraph } from './goldsky-project.mjs';
+const { projectId: BRB_PROJECT_ID, name: BRB_PROJECT_NAME } = projectForSubgraph('biribi');
 const project = { data: [{ projectId: BRB_PROJECT_ID, name: BRB_PROJECT_NAME, currentlyAuthenticated: true }] };
 const withProject = handler => (url, options) => options.method === 'PUT' ? handler(url, options) : { ok: true, json: async () => project };
 const stage = (input, handler) => submitValidation(input, withProject(handler));

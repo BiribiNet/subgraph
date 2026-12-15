@@ -1,4 +1,4 @@
-name: Stage isolated Goldsky release in BRB project
+name: Stage isolated Goldsky release
 run-name: Goldsky ${{ inputs.operation || 'deploy' }} ${{ inputs.network || 'testnet' }} ${{ inputs.version }}
 on:
   workflow_dispatch:
@@ -16,7 +16,7 @@ on:
         options: [testnet, mainnet]
         default: testnet
       credential_environment:
-        description: "Location of the BRB project admin key; does not select the chain"
+        description: "Credential environment for the selected network"
         required: true
         type: choice
         options: [goldsky-testnet, goldsky-mainnet]
@@ -35,8 +35,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
-    # The existing BRB-project admin credential lives under this legacy name.
-    # Network selection and build guards independently bind the deployment chain.
+    # The credential preflight checks the selected network's project.
     # Runtime query/mirror/Ably credentials remain environment-specific.
     environment: ${{ inputs.credential_environment == 'goldsky-mainnet' && 'goldsky-mainnet' || 'goldsky-testnet' }}
     # Matchstick 0.6.0 / graph-cli 0.97.1 rejects Ubuntu 26.
@@ -50,7 +49,8 @@ jobs:
       - name: Verify deployment credential before installing or building
         env:
           GOLDSKY_API_TOKEN: ${{ secrets.GOLDSKY_API_TOKEN || secrets.GOLDSKY_TOKEN }}
-        run: node --input-type=module -e "import { goldskyToken, verifyBrbProject } from './scripts/goldsky-project.mjs'; await verifyBrbProject(goldskyToken());"
+          RELEASE_NETWORK: ${{ inputs.network || 'testnet' }}
+        run: node --input-type=module -e "import { goldskyToken, verifyGoldskyProject } from './scripts/goldsky-project.mjs'; await verifyGoldskyProject(goldskyToken(), process.env.RELEASE_NETWORK === 'mainnet' ? 'biribi-arbitrum-one' : 'biribi');"
       - name: Validate explicit network and immutable version
         env:
           RELEASE_NETWORK: ${{ inputs.network || 'testnet' }}

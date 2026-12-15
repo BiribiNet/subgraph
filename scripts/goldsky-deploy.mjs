@@ -5,7 +5,7 @@ import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { API_BASE, goldskyToken, verifyBrbProject, validateReleaseTarget, assertBuildNetwork } from './goldsky-project.mjs';
+import { API_BASE, goldskyToken, verifyGoldskyProject, validateReleaseTarget, assertBuildNetwork } from './goldsky-project.mjs';
 import { securePrivateEndpoint } from './goldsky-private-endpoint.mjs';
 
 const [target, ...args] = process.argv.slice(2);
@@ -18,7 +18,7 @@ const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const build = resolve(process.env.GOLDSKY_BUILD_DIR || join(root, 'build'));
 assertBuildNetwork(name, readFileSync(join(build, 'subgraph.yaml'), 'utf8'));
 const token = goldskyToken();
-await verifyBrbProject(token);
+await verifyGoldskyProject(token, name);
 const temp = mkdtempSync(join(tmpdir(), 'biribi-goldsky-'));
 try {
   const bundle = join(temp, 'bundle.zip');
@@ -34,11 +34,11 @@ try {
       signal: AbortSignal.timeout(120000), redirect: 'error',
     });
   } catch {
-    throw new Error(`Submission status unknown for ${target}; inspect BRB project before retrying. No retry or tag change sent.`);
+    throw new Error(`Submission status unknown for ${target}; inspect the target Goldsky project before retrying. No retry or tag change sent.`);
   }
   if (!response.ok) throw new Error(`Submission not confirmed (HTTP ${response.status}); inspect ${target} before retrying.`);
   await securePrivateEndpoint(name, version, token);
-  console.log(`Accepted ${target} in BRB project. Indexing is unverified; tags and previous versions are unchanged.`);
+  console.log(`Accepted ${target} in the target Goldsky project. Indexing is unverified; tags and previous versions are unchanged.`);
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }

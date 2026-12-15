@@ -1,11 +1,11 @@
-import { API_BASE, goldskyToken, verifyBrbProject, validateReleaseTarget } from './goldsky-project.mjs';
+import { API_BASE, goldskyToken, verifyGoldskyProject, validateReleaseTarget } from './goldsky-project.mjs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 /** Goldsky creates public endpoints by default. Restrict and verify before use. */
 export async function securePrivateEndpoint(name, version, token, fetcher = fetch) {
   validateReleaseTarget(name, version === 'prod' ? '1.0.0' : version);
-  await verifyBrbProject(token, fetcher);
+  await verifyGoldskyProject(token, name, fetcher);
   try {
     // Endpoint/field names match the official Goldsky CLI subgraph update API.
     const response = await fetcher(`${API_BASE}/api/admin/subgraph/v1/subgraph/${name}/deployment/${version}/update`, {
@@ -22,7 +22,7 @@ export async function securePrivateEndpoint(name, version, token, fetcher = fetc
     const entry = (await readback.json()).data?.find(item => item.version === version);
     if (entry?.public_endpoint_enabled !== false || entry?.private_endpoint_enabled !== true) throw new Error();
   } catch {
-    throw new Error(`Private endpoint configuration unconfirmed for ${name}/${version}. Inspect the BRB dashboard before use; no deployment retry or deletion was sent.`);
+    throw new Error(`Private endpoint configuration unconfirmed for ${name}/${version}. Inspect the target Goldsky project before use; no deployment retry or deletion was sent.`);
   }
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

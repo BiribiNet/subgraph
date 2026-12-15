@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { promoteRelease } from './goldsky-promote.mjs';
-import { BRB_PROJECT_ID, BRB_PROJECT_NAME } from './goldsky-project.mjs';
+import { projectForSubgraph } from './goldsky-project.mjs';
+const { projectId: BRB_PROJECT_ID, name: BRB_PROJECT_NAME } = projectForSubgraph('biribi-arbitrum-one');
 const project = { data: [{ projectId: BRB_PROJECT_ID, name: BRB_PROJECT_NAME, currentlyAuthenticated: true }] };
 const healthy = { version: '1.0.0', health: 'healthy', synced: true, public_endpoint_enabled: false, private_endpoint_enabled: true, deployments: [{ non_fatal_errors: [] }] };
 function mock(candidate, writes, projectPayload = project, failWrite = false) {
@@ -28,15 +29,15 @@ test('promotion checks BRB identity, health and privacy before moving prod once 
 test('wrong project and unhealthy/unsynced/error candidates cannot move prod', async () => {
   for (const candidate of [{ ...healthy, public_endpoint_enabled: true }, { ...healthy, private_endpoint_enabled: false }, { ...healthy, synced: false }, { ...healthy, health: 'failed' }, { ...healthy, deployments: [] }, { ...healthy, deployments: [{ fatal_error: 'error' }] }, { ...healthy, deployments: [{ non_fatal_errors: ['error'] }] }]) {
     const writes = [];
-    await assert.rejects(promoteRelease('biribi', '1.0.0', 'secret', mock(candidate, writes)));
+    await assert.rejects(promoteRelease('biribi-arbitrum-one', '1.0.0', 'secret', mock(candidate, writes)));
     assert.equal(writes.length, 0);
   }
   const writes = [];
-  await assert.rejects(promoteRelease('biribi', '1.0.0', 'secret', mock(healthy, writes, { data: [] })));
+  await assert.rejects(promoteRelease('biribi-arbitrum-one', '1.0.0', 'secret', mock(healthy, writes, { data: [] })));
   assert.equal(writes.length, 0);
 });
 test('uncertain promotion does not retry or disclose transport secrets', async () => {
   const writes = [];
-  await assert.rejects(promoteRelease('biribi', '1.0.0', 'secret', mock(healthy, writes, project, true)), error => error.message.includes('unknown') && !error.message.includes('secret'));
+  await assert.rejects(promoteRelease('biribi-arbitrum-one', '1.0.0', 'secret', mock(healthy, writes, project, true)), error => error.message.includes('unknown') && !error.message.includes('secret'));
   assert.equal(writes.length, 1);
 });

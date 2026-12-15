@@ -1,5 +1,5 @@
 // Phase 2 only: operator must first review reconciliation and governance impact.
-import { API_BASE, goldskyToken, verifyBrbProject, validateReleaseTarget } from './goldsky-project.mjs';
+import { API_BASE, goldskyToken, verifyGoldskyProject, validateReleaseTarget } from './goldsky-project.mjs';
 import { securePrivateEndpoint } from './goldsky-private-endpoint.mjs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 export async function promoteRelease(name, version, token, fetcher = fetch) {
   validateReleaseTarget(name, version);
   const target = `${name}/${version}`;
-  await verifyBrbProject(token, fetcher);
+  await verifyGoldskyProject(token, name, fetcher);
   let response;
   try {
     response = await fetcher(`${API_BASE}/api/admin/subgraph/v1/subgraphs/${name}/deployments`, {
@@ -30,9 +30,9 @@ export async function promoteRelease(name, version, token, fetcher = fetch) {
       body: JSON.stringify({ target_version: version }), redirect: 'error', signal: AbortSignal.timeout(15000),
     });
   } catch {
-    throw new Error(`Promotion status unknown for ${target}; inspect the BRB dashboard before retrying.`);
+    throw new Error(`Promotion status unknown for ${target}; inspect the target Goldsky project before retrying.`);
 }
-if (!response.ok) throw new Error(`Promotion unconfirmed (HTTP ${response.status}); inspect BRB project before retrying.`);
+if (!response.ok) throw new Error(`Promotion unconfirmed (HTTP ${response.status}); inspect the target Goldsky project before retrying.`);
 await securePrivateEndpoint(name, 'prod', token, fetcher);
 console.log(`Promoted ${target} to ${name}/prod. All older deployments retained. Verify the alias and application before cutover.`);
 

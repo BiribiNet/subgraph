@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { BRB_PROJECT_ID, BRB_PROJECT_NAME } from './goldsky-project.mjs';
+import { projectForSubgraph } from './goldsky-project.mjs';
+const { projectId: BRB_PROJECT_ID, name: BRB_PROJECT_NAME } = projectForSubgraph('biribi');
 
 function run(operation, overrides = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'receipt-release-test-'));

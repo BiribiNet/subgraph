@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { releaseTarget, privateEndpoint, assertCandidate, assertMarkets, releaseRpc, runReleaseCheck } from './goldsky-release-check.mjs';
-import { BRB_PROJECT_ID, BRB_PROJECT_NAME } from './goldsky-project.mjs';
+import { projectForSubgraph } from './goldsky-project.mjs';
+const { projectId: BRB_PROJECT_ID } = projectForSubgraph('biribi-arbitrum-one');
 test('release and recovery choices cannot select another chain or arbitrary versions', () => {
   assert.equal(releaseTarget('mainnet', 'promote', '1.1.0', '1.0.0').name, 'biribi-arbitrum-one');
   assert.equal(releaseTarget('testnet', 'restore-testnet', 'validation-restore-20261017').chainId, 421614);
@@ -28,6 +29,7 @@ function fixture({ changedProd = false, drift = false, wrongMarket = false, netw
   const market = { marketId:1,asset:'0x1111',bank:'0xaaaa' };
   const manifest = { markets: { brb: market } };
   const name=network==='mainnet'?'biribi-arbitrum-one':'biribi';
+  const { projectId: BRB_PROJECT_ID, name: BRB_PROJECT_NAME } = projectForSubgraph(name);
   const entry = version => ({ version, health:'healthy',synced:true,public_endpoint_enabled:false,private_endpoint_enabled:true,deployments:[{}],
     private_graphql_endpoint:`/api/private/${BRB_PROJECT_ID}/subgraphs/${name}/${version}/gn` });
   const writes=[], runs=[], reports=[];

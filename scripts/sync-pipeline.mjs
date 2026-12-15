@@ -25,7 +25,7 @@
  *   SKIP_KEEPER_PAYOUT_TURBO — if 1, skip applying biribi-keeper-payout (CRE-only deploys)
  */
 import { config } from "dotenv";
-import { goldskyToken, verifyBrbProject } from "./goldsky-project.mjs";
+import { goldskyToken, verifyGoldskyProject } from "./goldsky-project.mjs";
 import { homedir } from "node:os";
 import { execSync } from "node:child_process";
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
@@ -232,7 +232,7 @@ if (process.env.GOLDSKY_SYNC_FILES_ONLY !== "1") {
   if (!existsSync(cliTokenPath) || readFileSync(cliTokenPath, "utf8").trim() !== token) {
     throw new Error("CLI and configured Goldsky credentials differ; log the CLI into BRB before syncing.");
   }
-  await verifyBrbProject(token);
+  await verifyGoldskyProject(token, 'biribi');
 }
 
 function blockFor(key) {

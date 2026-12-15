@@ -9,10 +9,9 @@ holds exactly one subgraph and one Turbo pipeline:
 | Subgraph | `biribi-arbitrum-one/prod` (private endpoint only) |
 | Turbo pipeline | `biribi-mainnet-webhooks` (`turbo-mainnet-webhooks.yaml`) |
 
-`scripts/goldsky-project.mjs` (`BRB_PROJECT_ID`, `BRB_PROJECT_NAME`) pins every
-release script to this project. See [the migration section](#new-goldsky-account--2026-12-14).
-The Sepolia and historical sections below describe the former **brb** project
-(`project_cmfbfxud380il01v04gey3ym6`); its commands no longer apply unchanged.
+`scripts/goldsky-project.mjs` verifies the project for the chosen subgraph.
+Arbitrum Sepolia still uses **brb** (`project_cmfbfxud380il01v04gey3ym6`).
+See [the migration section](#new-goldsky-account--2026-12-14).
 
 Every provided Goldsky administrative release entrypoint verifies the active credential's project ID and name before remote work. Use `GOLDSKY_API_TOKEN` (legacy `GOLDSKY_TOKEN` or saved BRB login is supported where indicated). Never print or commit tokens. Raw Goldsky CLI commands bypass these safeguards.
 
@@ -77,7 +76,7 @@ They preserve the mirror secret placeholder for secure substitution and start
 at `latest` to avoid replaying historical events into live clients/keepers.
 Dataset reference: https://app.goldsky.com/explore/dataset/raw_logs
 
-Verify the `brb` project before any remote operation, validate the templates,
+Verify the dedicated Arbitrum One project before any remote operation, validate the templates,
 review current indexing/service costs, configure isolated mainnet secrets and
 record rollback targets. No live pipelines were applied by this preparation.
 After publishing an untagged candidate, reconcile market 1, token balances,

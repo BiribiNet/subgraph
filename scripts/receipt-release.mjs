@@ -1,7 +1,7 @@
 // Inspect, validate, and promote one explicitly named testnet receipt release.
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
-import { API_BASE, goldskyToken, verifyBrbProject, validateReleaseTarget } from './goldsky-project.mjs';
+import { API_BASE, goldskyToken, verifyGoldskyProject, validateReleaseTarget } from './goldsky-project.mjs';
 import { promoteRelease } from './goldsky-promote.mjs';
 
 const operation = process.env.RELEASE_OPERATION;
@@ -9,7 +9,7 @@ const version = process.env.VERSION;
 if (!['inspect', 'validate', 'promote'].includes(operation)) throw new Error('Invalid release operation');
 validateReleaseTarget('biribi', version);
 const token = goldskyToken();
-await verifyBrbProject(token);
+await verifyGoldskyProject(token, 'biribi');
 async function json(url, options = {}) {
   try {
     const response = await fetch(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(20000) });

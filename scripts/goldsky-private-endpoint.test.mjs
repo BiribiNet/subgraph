@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { securePrivateEndpoint } from './goldsky-private-endpoint.mjs';
-import { BRB_PROJECT_ID, BRB_PROJECT_NAME } from './goldsky-project.mjs';
+import { projectForSubgraph } from './goldsky-project.mjs';
+const { projectId: BRB_PROJECT_ID, name: BRB_PROJECT_NAME } = projectForSubgraph('biribi-arbitrum-one');
 const project = { data: [{ projectId: BRB_PROJECT_ID, name: BRB_PROJECT_NAME, currentlyAuthenticated: true }] };
 function mock({ label = '1.1.0', publicEnabled = false, privateEnabled = true, projectPayload = project, failWrite = false } = {}) {
   const writes = [];
@@ -33,12 +34,12 @@ test('cannot mutate an unknown target or another project', async () => {
 test('a successful update without private-only readback is a failure', async () => {
   for (const flags of [{ publicEnabled: true }, { privateEnabled: false }, { label: 'wrong-version' }]) {
     const { writes, fetcher } = mock(flags);
-    await assert.rejects(securePrivateEndpoint('biribi', '1.1.0', 'credential', fetcher), /unconfirmed/);
+    await assert.rejects(securePrivateEndpoint('biribi-arbitrum-one', '1.1.0', 'credential', fetcher), /unconfirmed/);
     assert.equal(writes.length, 1);
   }
 });
 test('uncertain updates do not retry or reveal transport errors', async () => {
   const { writes, fetcher } = mock({ failWrite: true });
-  await assert.rejects(securePrivateEndpoint('biribi', '1.1.0', 'credential', fetcher), error => /unconfirmed/.test(error.message) && !/credential/.test(error.message));
+  await assert.rejects(securePrivateEndpoint('biribi-arbitrum-one', '1.1.0', 'credential', fetcher), error => /unconfirmed/.test(error.message) && !/credential/.test(error.message));
   assert.equal(writes.length, 1);
 });

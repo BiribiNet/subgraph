@@ -1,4 +1,4 @@
-import { verifyBrbProject, API_BASE } from './goldsky-project.mjs';
+import { verifyGoldskyProject, API_BASE } from './goldsky-project.mjs';
 /**
  * Phase 2 gate: compare a candidate Goldsky version against the live one before
  * the `prod` tag moves (see DEPLOY.md §4).
@@ -49,8 +49,8 @@ if (!token) {
 }
 
 const apiBase = API_BASE;
-await verifyBrbProject(token);
 const subgraphName = process.env.GOLDSKY_SUBGRAPH_NAME ?? "biribi";
+await verifyGoldskyProject(token, subgraphName);
 
 // GlobalState is a singleton keyed by address(1) — see src/helpers/globalState.ts.
 const GLOBAL_STATE_ID = "0x0000000000000000000000000000000000000001";
