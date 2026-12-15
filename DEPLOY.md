@@ -1,11 +1,18 @@
 # Goldsky release workflow
 
-Production Arbitrum One and retained Sepolia share the **brb** project (`project_cmfbfxud380il01v04gey3ym6`) but use different subgraph names:
+**Since 2026-12-14 production runs in a new Goldsky account**: project
+`project_cmxnhy5374l9v01u92in235ji` ("Default Project"), Arbitrum One only. It
+holds exactly one subgraph and one Turbo pipeline:
 
-| Chain | Subgraph |
+| Resource | Name |
 | --- | --- |
-| Arbitrum Sepolia | Existing `biribi/prod` |
-| Arbitrum One | New `biribi-arbitrum-one/prod` |
+| Subgraph | `biribi-arbitrum-one/prod` (private endpoint only) |
+| Turbo pipeline | `biribi-mainnet-webhooks` (`turbo-mainnet-webhooks.yaml`) |
+
+`scripts/goldsky-project.mjs` (`BRB_PROJECT_ID`, `BRB_PROJECT_NAME`) pins every
+release script to this project. See [the migration section](#new-goldsky-account--2026-12-14).
+The Sepolia and historical sections below describe the former **brb** project
+(`project_cmfbfxud380il01v04gey3ym6`); its commands no longer apply unchanged.
 
 Every provided Goldsky administrative release entrypoint verifies the active credential's project ID and name before remote work. Use `GOLDSKY_API_TOKEN` (legacy `GOLDSKY_TOKEN` or saved BRB login is supported where indicated). Never print or commit tokens. Raw Goldsky CLI commands bypass these safeguards.
 
@@ -207,3 +214,62 @@ The bounded release scan fails closed at 1000 users or tips; extend pagination
 before releasing a larger dataset. Existing accounting comparison, zero-tolerance
 vault reconciliation and rollback checks remain mandatory. The report records
 tipVerification alongside the release status; no credential is included.
+
+## New Goldsky account — 2026-12-14
+
+**Subgraph.** `biribi-arbitrum-one/1.0.0` was built from master `cd8fe21`
+through `prepare-environment.mjs deployments/arbitrum-one.json`, deployed with
+`goldsky-deploy.mjs` and promoted with `goldsky-promote.mjs ... --validated`.
+Deployment `QmYSjk3PErMh3ByXciiytYZi2FF5YVZjk7vmoTzAZB7EN7`, start block
+515103224. It reported healthy and 100% synced at once (probably a reused
+index of the same content hash; not verified). The website's `SUBGRAPH_API_URL`
+points at
+`https://api.goldsky.com/api/private/project_cmxnhy5374l9v01u92in235ji/subgraphs/biribi-arbitrum-one/prod/gn`.
+
+**One Turbo pipeline.** The three former pipelines (`biribi-roulette-events`,
+`biribi-cre-countdown`, `biribi-keeper-payout`) are merged into
+`biribi-mainnet-webhooks` by `scripts/prepare-consolidated-pipeline.mjs`;
+the applied result is `turbo-mainnet-webhooks.yaml`. It reads
+`arbitrum_one.raw_logs` from `latest` and has three webhook sinks:
+
+| Sink | Target | Goldsky secret | Receiver variable |
+| --- | --- | --- | --- |
+| `webhook_events` | `https://biribi.net/api/mirror` | `BIRIBI_MAINNET_MIRROR` | Vercel `MIRROR_MAINNET_API_SECRET` (Production) |
+| `cre_schedule_webhook` | round-watcher `/webhook` | `BIRIBI_MAINNET_COUNTDOWN` | Worker `MAINNET_COUNTDOWN_WEBHOOK_SECRET` |
+| `keeper_payout_webhook` | round-watcher `/webhook/payout` | `BIRIBI_MAINNET_PAYOUT` | Worker `MAINNET_PAYOUT_WEBHOOK_SECRET` |
+
+Each Goldsky secret is `httpauth` with `secretKey: Authorization` and
+`secretValue: Bearer <value>`; each receiver stores the bare `<value>` (no
+`Bearer `, no whitespace). No credential for the old project was available,
+so all three were rotated (64-character values from `bw generate -uln --length 64`).
+
+`goldsky turbo` has no `--token` option and uses the saved CLI login. Run it
+with `HOME` pointed at a private temporary directory holding
+`.goldsky/auth_token` for this project, so another saved login is not used or
+overwritten.
+
+**Shared failure domain.** Checkpoints need an acknowledgement from all three
+sinks, and a 401 is non-retriable: one receiver rejecting its secret makes the
+whole pipeline exit and restart, which also stops keeper wake-ups. After each
+restart it replays from the last checkpoint; the worker coalesces the repeats.
+
+**Rotation order:**
+
+1. Create or update the three Goldsky secrets, then apply the pipeline while
+   the old pipelines still serve the receivers.
+2. Set Vercel `MIRROR_MAINNET_API_SECRET` (Production) and **redeploy
+   production**; saved env values only reach new deployments.
+3. Check the website: `POST /api/mirror` with the new bearer and a malformed
+   body must answer 400, not 401. Auth runs before parsing, so nothing is
+   processed.
+4. Only then `wrangler secret put` the two worker secrets on
+   `biribi-round-watcher-arbitrum-one`.
+5. Confirm the pipeline is `Running` with no 401 in `goldsky turbo logs`, and
+   that the worker `/health` shows a new `lastWebhook` after the next bet.
+6. Pause or delete the old account's pipelines; after rotation they only
+   receive 401s.
+
+On 2026-12-14 step 2 shipped without the redeploy: production answered 401,
+the pipeline restart-looped, and round `0x0157` completed only between
+restarts. Treat step 3 as a gate.
+

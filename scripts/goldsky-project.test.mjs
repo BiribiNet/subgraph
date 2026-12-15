@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BRB_PROJECT_ID, assertProjectResponse, verifyBrbProject, validateReleaseTarget, assertBuildNetwork } from './goldsky-project.mjs';
-const project = { projectId: BRB_PROJECT_ID, name: 'brb', currentlyAuthenticated: true };
+import { BRB_PROJECT_ID, assertProjectResponse, verifyBrbProject, validateReleaseTarget, assertBuildNetwork, BRB_PROJECT_NAME } from './goldsky-project.mjs';
+const project = { projectId: BRB_PROJECT_ID, name: BRB_PROJECT_NAME, currentlyAuthenticated: true };
 test('requires authenticated BRB project ID and name, never merely project membership', () => {
-  assert.deepEqual(assertProjectResponse({ data: [project] }), { projectId: BRB_PROJECT_ID, name: 'brb' });
+  assert.deepEqual(assertProjectResponse({ data: [project] }), { projectId: BRB_PROJECT_ID, name: BRB_PROJECT_NAME });
   for (const data of [[], [{ ...project, currentlyAuthenticated: false }], [{ ...project, name: 'other' }], [{ ...project, projectId: 'project_other' }], [project, project]]) {
     assert.throws(() => assertProjectResponse({ data }));
   }

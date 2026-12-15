@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+import { BRB_PROJECT_ID, BRB_PROJECT_NAME } from './goldsky-project.mjs';
 
 function run(operation, overrides = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'receipt-release-test-'));
@@ -14,7 +15,7 @@ function run(operation, overrides = {}) {
       url=String(url);
       if (options.method === 'PUT' || options.method === 'DELETE') throw new Error('unexpected mutation');
       let data;
-      if(url.endsWith('/api/admin/project/v1/projects')) data=[{currentlyAuthenticated:true,projectId:'project_cmfbfxud380il01v04gey3ym6',name:'brb'}];
+      if(url.endsWith('/api/admin/project/v1/projects')) data=[{currentlyAuthenticated:true,projectId:${JSON.stringify(BRB_PROJECT_ID)},name:${JSON.stringify(BRB_PROJECT_NAME)}}];
       else if(url.endsWith('/api/admin/subgraph/v1/subgraphs/biribi/deployments')) data=[{version:'validation-test',health:'healthy',synced:process.env.TEST_SYNCED==='true',private_endpoint_enabled:true,private_graphql_endpoint:'/api/public/private-test/gn',deployments:[{indexing_progress:{progress_percent:100,deployment_head_block:100}}]}];
       else if(url==='https://biribi.net/api/subgraph') return Response.json({data:{_meta:{deployment:'live-hash',block:{number:100},hasIndexingErrors:false}}});
       else if(url==='https://api.goldsky.com/api/public/private-test/gn') return Response.json({data:{_meta:{deployment:'candidate-hash',block:{number:100},hasIndexingErrors:false},roulettePlacements:[{id:'0x01',amount:'1',transactionHash:'0x02',bet:{id:'0x03'},user:{id:'0x04'},market:{id:'1',bank:'0x05',assetSymbol:'USDC',assetDecimals:6}}]}});

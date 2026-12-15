@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { BRB_PROJECT_ID } from './goldsky-project.mjs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { goldskyToken, verifyBrbProject } from './goldsky-project.mjs';
@@ -13,7 +14,7 @@ const journal = JSON.parse(readFileSync(new URL('journal.json', root)));
 const block = Number(journal.transactions.find(row => row.label === 'deploy routed funder').block) - 1;
 const token = goldskyToken();
 const candidateVersion = '1.1.4';
-const endpoint = version => `https://api.goldsky.com/api/private/project_cmfbfxud380il01v04gey3ym6/subgraphs/biribi-arbitrum-one/${version}/gn`;
+const endpoint = version => `https://api.goldsky.com/api/private/${BRB_PROJECT_ID}/subgraphs/biribi-arbitrum-one/${version}/gn`;
 const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
 const sha = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 async function query(version, query) {

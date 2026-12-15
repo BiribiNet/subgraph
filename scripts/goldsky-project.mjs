@@ -2,8 +2,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-// Confirmed in deployments/address-sync-2026-10-09.md.
-export const BRB_PROJECT_ID = 'project_cmfbfxud380il01v04gey3ym6';
+// New Goldsky account (2026-12-14), Arbitrum One only.
+export const BRB_PROJECT_ID = 'project_cmxnhy5374l9v01u92in235ji';
+export const BRB_PROJECT_NAME = 'Default Project';
 export const API_BASE = 'https://api.goldsky.com';
 
 export function goldskyToken(env = process.env) {
@@ -18,10 +19,10 @@ export function goldskyToken(env = process.env) {
 export function assertProjectResponse(payload) {
   if (!Array.isArray(payload?.data)) throw new Error('Cannot verify Goldsky project identity.');
   const active = payload.data.filter(project => project.currentlyAuthenticated === true);
-  if (active.length !== 1 || active[0].projectId !== BRB_PROJECT_ID || active[0].name !== 'brb') {
-    throw new Error(`Refusing Goldsky action: token must authenticate project brb (${BRB_PROJECT_ID}).`);
+  if (active.length !== 1 || active[0].projectId !== BRB_PROJECT_ID || active[0].name !== BRB_PROJECT_NAME) {
+    throw new Error(`Refusing Goldsky action: token must authenticate project ${BRB_PROJECT_NAME} (${BRB_PROJECT_ID}).`);
   }
-  return { projectId: BRB_PROJECT_ID, name: 'brb' };
+  return { projectId: BRB_PROJECT_ID, name: BRB_PROJECT_NAME };
 }
 
 export async function verifyBrbProject(token, fetcher = fetch) {
