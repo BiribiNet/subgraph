@@ -129,6 +129,15 @@ test('wrong markets, vault drift and a concurrently changed prod prevent every t
     assert.equal(f.reports.at(-1).promoted,false);
   }
 });
+test('read-only Sepolia inspection distinguishes a missing version from a missing alias', async () => {
+  for (const prodMissing of [true, false]) {
+    const f = fixture({ network: 'testnet', prodMissing });
+    const report = await runReleaseCheck({ ...env, RELEASE_NETWORK: 'testnet', RELEASE_OPERATION: 'inspect', VERSION: '0.2.0' }, f.dependencies);
+    assert.equal(report.prodPresent, !prodMissing);
+    assert.equal(report.candidatePresent, false);
+    assert.equal(f.writes.length, 0);
+  }
+});
 test('Sepolia recovery only recreates a missing alias after receipts and zero-drift reconciliation',async()=>{
   const f=fixture({network:'testnet',prodMissing:true});
   const report=await runReleaseCheck({...env,RELEASE_NETWORK:'testnet',RELEASE_OPERATION:'restore-testnet'},f.dependencies);

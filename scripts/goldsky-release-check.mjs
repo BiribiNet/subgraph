@@ -143,6 +143,7 @@ export async function runReleaseCheck(env = process.env, {
       ${network === 'testnet' ? 'roulettePlacements(first:1,orderBy:timestamp,orderDirection:desc) { id transactionHash }' : ''} }` }),
   })).data;
   const report = { network, operation, version, expectedLiveVersion: previous || null, checkedAt: new Date().toISOString(),
+    prodPresent: Boolean(prod), candidatePresent: Boolean(candidate),
     health: candidate?.health ?? null, synced: candidate?.synced ?? false, progress: candidate?.deployments?.[0]?.indexing_progress ?? null,
     privateOnly: candidate?.private_endpoint_enabled === true && candidate?.public_endpoint_enabled === false,
     prodTarget: prod?.tag?.target_version ?? null, candidate: null, promotionAttempted: false, promoted: false };
@@ -152,6 +153,7 @@ export async function runReleaseCheck(env = process.env, {
       if (candidate?.private_endpoint_enabled === true) data = await query(candidate);
     } catch (error) {
       if (operation !== 'inspect') throw error;
+      if (Number.isInteger(error.httpStatus)) report.queryStatus = error.httpStatus;
       report.queryReady = false;
     }
     report.candidate = data ?? null;

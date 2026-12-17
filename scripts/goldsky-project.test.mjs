@@ -19,6 +19,20 @@ test('project checks are read-only and transport errors redact credentials', asy
   });
   await assert.rejects(verifyGoldskyProject('secret', mainnet, async () => { throw new Error('secret'); }), error => !error.message.includes('secret'));
 });
+test('Sepolia preflight distinguishes refused credentials and project drift without disclosing responses', async () => {
+  const expected = projectForSubgraph('biribi');
+  const active = { ...expected, currentlyAuthenticated: true };
+  for (const [response, reason] of [
+    [{ ok: false, status: 401, statusText: 'secret' }, 'HTTP 401'],
+    [{ ok: true, json: async () => ({ data: [project] }) }, 'project ID mismatch'],
+    [{ ok: true, json: async () => ({ data: [{ ...active, name: 'secret' }] }) }, 'project name mismatch'],
+    [{ ok: true, json: async () => ({ data: [] }) }, 'no unique active project'],
+    [{ ok: true, json: async () => { throw Error('secret'); } }, 'invalid project response'],
+  ]) {
+    await assert.rejects(verifyGoldskyProject('secret', 'biribi', async () => response),
+      err => err.message.includes(reason) && !err.message.includes('secret'));
+  }
+});
 test('mainnet cannot use the existing testnet subgraph name', () => {
   assertBuildNetwork('biribi', '    network: arbitrum-sepolia\n');
   assertBuildNetwork('biribi-arbitrum-one', '    network: arbitrum-one\n');

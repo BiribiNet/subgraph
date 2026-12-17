@@ -33,16 +33,27 @@ export function assertProjectResponse(payload, subgraph) {
 
 export async function verifyGoldskyProject(token, subgraph, fetcher = fetch) {
   const { projectId } = projectForSubgraph(subgraph);
+  let reason = 'transport failure';
   try {
     const response = await fetcher(`${API_BASE}/api/admin/project/v1/projects`, {
       headers: { Authorization: `Bearer ${token}` },
       signal: AbortSignal.timeout(15000), redirect: 'error',
     });
-    if (!response.ok) throw new Error();
-    return assertProjectResponse(await response.json(), subgraph);
+    if (!response.ok) {
+      if (Number.isInteger(response.status)) reason = `HTTP ${response.status}`;
+      throw new Error();
+    }
+    reason = 'invalid project response';
+    const payload = await response.json();
+    if (Array.isArray(payload?.data)) {
+      const active = payload.data.filter(p => p?.currentlyAuthenticated === true);
+      reason = active.length !== 1 ? 'no unique active project'
+        : active[0].projectId === projectId ? 'project name mismatch' : 'project ID mismatch';
+    }
+    return assertProjectResponse(payload, subgraph);
   } catch {
     // Transport exceptions and response bodies can contain credentials.
-    throw new Error(`Goldsky project verification failed; no mutation sent. Expected ${projectId}.`);
+    throw new Error(`Goldsky project verification failed (${reason}); no mutation sent. Expected ${projectId}.`);
   }
 }
 
