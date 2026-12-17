@@ -191,7 +191,17 @@ No deployment was deleted. Rollback for Sepolia: there is no earlier
 Submitting a new version only helps when its generated bundle differs from
 0.2.0; an identical bundle is rejected with HTTP 422, as on mainnet above.
 
-For future missing-alias recovery, use `scripts/goldsky-release-check.mjs`
+Before recovery, run the manual workflow with `operation=inspect`,
+`network=testnet`, `credential_environment=goldsky-testnet` and `version=0.2.0`.
+Check the `goldsky-release-status` artifact. A proxy 404 alone does not establish
+that a tag is missing. Require `prodPresent=false`, `candidatePresent=true`, and the
+healthy, private candidate with the recorded CID above. A null `prodTarget`
+alone is ambiguous. If the tag exists, compare `prodIndex` and `prodQueryStatus`
+with the candidate before investigating the application's query credentials.
+An HTTP 401 during project verification requires a valid admin credential for
+the Sepolia project in `goldsky-testnet`. Keep the mainnet environment untouched.
+
+For missing-alias recovery, use `scripts/goldsky-release-check.mjs`
 with `RELEASE_NETWORK=testnet`, `RELEASE_OPERATION=restore-testnet` and
 `VERSION=0.2.0`, rather than repeating the historical direct promotion command.
 The check requires healthy/synced private-only metadata, no indexing errors,

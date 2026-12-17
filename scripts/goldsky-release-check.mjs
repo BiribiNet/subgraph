@@ -9,6 +9,8 @@ import { verifyTipPoints } from './verify-tip-points.mjs';
 const MAINNET_FALLBACK_RPC = 'https://arbitrum-one-rpc.publicnode.com';
 const MAINNET_RECEIPT_RPC = 'https://arbitrum.drpc.org';
 const TRANSIENT_RPC_STATUS = new Set([429, 500, 502, 503, 504]);
+// Immutable Sepolia bundle recorded in DEPLOY.md at release time.
+const SEPOLIA_020_CID = 'QmWo4aTAH5bGqMa4w4cs5rZzpV4fWkDRtYGkojhxS5tcuc';
 
 export function releaseTarget(network, operation, version, previous) {
   if (!['mainnet', 'testnet'].includes(network) || !['inspect', 'validate', 'promote', 'restore-testnet'].includes(operation)) throw Error('Invalid release operation/network');
@@ -157,9 +159,25 @@ export async function runReleaseCheck(env = process.env, {
       report.queryReady = false;
     }
     report.candidate = data ?? null;
-    if (operation === 'inspect') return report;
+    if (operation === 'inspect') {
+      if (network === 'testnet' && prod) {
+        report.prodPrivateOnly = prod.private_endpoint_enabled === true && prod.public_endpoint_enabled === false;
+        if (prod.private_endpoint_enabled === true) {
+          try {
+            report.prodIndex = (await query(prod))?._meta ?? null;
+          } catch (error) {
+            report.prodIndex = null;
+            if (Number.isInteger(error.httpStatus)) report.prodQueryStatus = error.httpStatus;
+          }
+        }
+      }
+      return report;
+    }
     assertCandidate(candidate);
     if (!data?._meta || data._meta.hasIndexingErrors !== false) throw Error('Candidate query is not healthy');
+    if (operation === 'restore-testnet' && version === '0.2.0' && data._meta.deployment !== SEPOLIA_020_CID) {
+      throw Error('Unexpected deployment CID for the historical Sepolia release');
+    }
     const manifest = readManifest(target.manifestPath);
     assertMarkets(data.markets, manifest);
     const rpc = releaseRpc(target, json);

@@ -25,7 +25,7 @@ test('missing, duplicate, wrong and cross-market assets or banks fail reconcilia
   for (const data of [[],[markets[0],markets[0]],[markets[1],{...markets[0],bank:'0xbbbb'}],[markets[1],{...markets[0],asset:'0x2222'}]]) assert.throws(()=>assertMarkets(data,manifest));
 });
 
-function fixture({ changedProd = false, drift = false, wrongMarket = false, network = 'mainnet', prodMissing = false, placementMissing = false, missingFreshMetadata = false } = {}) {
+function fixture({ candidateVersion = '1.1.0', candidateCid = 'candidate', changedProd = false, drift = false, wrongMarket = false, network = 'mainnet', prodMissing = false, placementMissing = false, missingFreshMetadata = false } = {}) {
   const market = { marketId:1,asset:'0x1111',bank:'0xaaaa' };
   const manifest = { markets: { brb: market } };
   const name=network==='mainnet'?'biribi-arbitrum-one':'biribi';
@@ -39,16 +39,16 @@ function fixture({ changedProd = false, drift = false, wrongMarket = false, netw
     if (url.endsWith('/projects')) data={ data:[{ projectId:BRB_PROJECT_ID,name:BRB_PROJECT_NAME,currentlyAuthenticated:true }] };
     else if (url.endsWith('/subgraphs/'+name)) {
       lists++;
-      data={data:[entry('1.0.0'),entry('1.1.0'),...(prodMissing&&!promoted?[]:[{...entry('prod'),tag:{target_version: changedProd && lists>1 ? '1.0.1' : promoted ? '1.1.0':'1.0.0'}}])]};
+      data={data:[entry('1.0.0'),entry(candidateVersion),...(prodMissing&&!promoted?[]:[{...entry('prod'),tag:{target_version: changedProd && lists>1 ? '1.0.1' : promoted ? candidateVersion:'1.0.0'}}])]};
       if (missingFreshMetadata && lists > 1) data = {};
     } else if (url.endsWith('/deployments')) {
       // The real deployments filter does not contain aliases.
-      data={data:[entry('1.0.0'),entry('1.1.0')]};
+      data={data:[entry('1.0.0'),entry(candidateVersion)]};
     } else if (url.endsWith('/rpc')) data={result:'0x'+(network==='mainnet'?42161:421614).toString(16)};
     else if (options.method==='PUT') { writes.push(url); if(url.endsWith('/tags/prod')) promoted=true; data={}; }
     else {
-      const candidate=url.includes('/1.1.0/') || (url.includes('/prod/') && promoted);
-      data={data:{_meta:{deployment:candidate?'candidate':'live',hasIndexingErrors:false,block:{number:123}},markets:[wrongMarket?{...market,bank:'0xbbbb'}:market],roulettePlacements:placementMissing?[]:[{id:'0x1',transactionHash:'0x'+'a'.repeat(64)}]}};
+      const candidate=url.includes('/'+candidateVersion+'/') || (url.includes('/prod/') && promoted);
+      data={data:{_meta:{deployment:candidate?candidateCid:'live',hasIndexingErrors:false,block:{number:123}},markets:[wrongMarket?{...market,bank:'0xbbbb'}:market],roulettePlacements:placementMissing?[]:[{id:'0x1',transactionHash:'0x'+'a'.repeat(64)}]}};
     }
     return {ok:true,json:async()=>data};
   };
@@ -137,6 +137,29 @@ test('read-only Sepolia inspection distinguishes a missing version from a missin
     assert.equal(report.candidatePresent, false);
     assert.equal(f.writes.length, 0);
   }
+});
+test('inspection distinguishes a 404 on an existing private alias from an absent alias', async () => {
+  const f = fixture({ network: 'testnet' });
+  const { fetcher } = f.dependencies;
+  f.dependencies.fetcher = (url, opts) => url.endsWith('/prod/gn') ? { ok: false, status: 404 } : fetcher(url, opts);
+  const report = await runReleaseCheck({ ...env, RELEASE_NETWORK: 'testnet', RELEASE_OPERATION: 'inspect' }, f.dependencies);
+  assert.equal(report.prodPresent, true);
+  assert.equal(report.prodPrivateOnly, true);
+  assert.equal(report.prodQueryStatus, 404);
+  assert.equal(report.prodIndex, null);
+  assert.equal(report.candidate._meta.deployment, 'candidate');
+  assert.equal(f.writes.length, 0);
+});
+test('restoring the historical Sepolia version checks its recorded CID before any tag change', async () => {
+  const candidateVersion = '0.2.0';
+  const restore = { ...env, RELEASE_NETWORK: 'testnet', RELEASE_OPERATION: 'restore-testnet', VERSION: candidateVersion };
+  const options = { network: 'testnet', prodMissing: true, candidateVersion };
+  const wrong = fixture(options);
+  await assert.rejects(runReleaseCheck(restore, wrong.dependencies), /Unexpected deployment CID/);
+  assert.equal(wrong.runs.length, 0);
+  assert.equal(wrong.writes.length, 0);
+  const known = fixture({ ...options, candidateCid: 'QmWo4aTAH5bGqMa4w4cs5rZzpV4fWkDRtYGkojhxS5tcuc' });
+  assert.equal((await runReleaseCheck(restore, known.dependencies)).promoted, true);
 });
 test('Sepolia recovery only recreates a missing alias after receipts and zero-drift reconciliation',async()=>{
   const f=fixture({network:'testnet',prodMissing:true});
