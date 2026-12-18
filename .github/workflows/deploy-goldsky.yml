@@ -50,7 +50,8 @@ jobs:
         env:
           GOLDSKY_API_TOKEN: ${{ secrets.GOLDSKY_API_TOKEN || secrets.GOLDSKY_TOKEN }}
           RELEASE_NETWORK: ${{ inputs.network || 'testnet' }}
-        run: node --input-type=module -e "import { goldskyToken, verifyGoldskyProject } from './scripts/goldsky-project.mjs'; await verifyGoldskyProject(goldskyToken(), process.env.RELEASE_NETWORK === 'mainnet' ? 'biribi-arbitrum-one' : 'biribi');"
+        run: |
+          node --input-type=module -e "import { goldskyToken, verifyGoldskyProject } from './scripts/goldsky-project.mjs'; await verifyGoldskyProject(goldskyToken(), process.env.RELEASE_NETWORK === 'mainnet' ? 'biribi-arbitrum-one' : 'biribi');"
       - name: Validate explicit network and immutable version
         env:
           RELEASE_NETWORK: ${{ inputs.network || 'testnet' }}
