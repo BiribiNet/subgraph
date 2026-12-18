@@ -32,6 +32,7 @@ import {
 } from "../../generated/schema"
 import { updateUserStakingStats, updateUserSBRBBalance, getOrCreateUser, updateUserDepositCostBasis, updateUserWithdrawalCostBasis, updateUserLastActive } from "../helpers/user"
 import { bigintToBytes } from "../helpers/bigintToBytes"
+import { attachOwnerFlow, depositPaid, recordShareMovement } from "../helpers/vault-share-movement"
 import {
   ROLE_CONTRACT_BANK_VAULT,
   grantRoleHolder,
@@ -131,6 +132,10 @@ export function handleDeposit(event: Deposit): void {
   deposit.timestamp = event.block.timestamp
   deposit.transactionHash = event.transaction.hash
   deposit.save()
+  if (event.params.sender.equals(event.params.owner)) {
+    attachOwnerFlow(event, event.params.owner, event.params.assets, event.params.shares, true,
+      depositPaid(event, Address.fromBytes(market.asset), event.params.sender, event.params.assets))
+  }
 
   updateUserStakingStats(event.params.owner, event.params.assets, market.assetDecimals, true, event.block.timestamp)
   recordMarketAccounting(market, event.transaction.hash.toHexString() + "-" + event.logIndex.toString() + "-deposit", event.block.timestamp, event.block.number, ["depositVolume"], [event.params.assets])
@@ -244,6 +249,9 @@ export function recordWithdrawalRequested(event: ethereum.Event, owner: Address,
 
 export function handleWithdrawalProcessed(event: WithdrawalProcessed): void {
   recordWithdrawalProcessed(event, event.params.owner, event.params.assetsPaid, event.params.sharesBurned)
+  if (event.params.receiver.equals(event.params.owner)) {
+    attachOwnerFlow(event, event.params.owner, event.params.assetsPaid, event.params.sharesBurned, false, false)
+  }
 }
 
 export function recordWithdrawalProcessed(event: ethereum.Event, owner: Address, assetsPaid: BigInt, sharesBurned: BigInt): void {
@@ -435,6 +443,7 @@ export function handleSideBetControllerUpdated(event: SideBetControllerUpdated):
 export function handleTransfer(event: VaultShareTransfer): void {
   const market = loadMarketByBank(event.address)
   if (market != null) {
+    recordShareMovement(event, market, event.params.from, event.params.to, event.params.value)
     recordUserMarketSbrbShares(event.params.from, market, event.params.value, false)
     recordUserMarketSbrbShares(event.params.to, market, event.params.value, true)
 

@@ -59,6 +59,9 @@ test('mainnet keeper handler matches its recorded non-indexed event; Sepolia is 
   const withdrawal = manifest => YAML.parse(manifest).templates.find(source => source.name === 'BankVault').mapping.eventHandlers.find(handler => handler.handler === 'handleWithdrawalProcessed');
   assert.equal(withdrawal(prepareManifest(text, deployed)).receipt, true);
   assert.equal(withdrawal(text).receipt, undefined);
+  const deposit = manifest => YAML.parse(manifest).templates.find(source => source.name === 'BankVault').mapping.eventHandlers.find(handler => handler.handler === 'handleDeposit');
+  assert.equal(deposit(prepareManifest(text, deployed)).receipt, true);
+  assert.equal(deposit(text).receipt, undefined);
 });
 
 test('mainnet payout listeners filter only canonical bank outflows and preserve future pairs', () => {

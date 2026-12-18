@@ -2,7 +2,7 @@ import { Address, BigInt, ethereum } from "@graphprotocol/graph-ts"
 
 const TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
 
-function isTransfer(log: ethereum.Log, token: Address, from: Address, to: Address): boolean {
+export function isTransfer(log: ethereum.Log, token: Address, from: Address, to: Address): boolean {
   return log.address.equals(token) && log.topics.length == 3 && log.data.length == 32
     && log.topics[0].toHexString() == TRANSFER
     && log.topics[1].toHexString().slice(-40) == from.toHexString().slice(2)

@@ -2,6 +2,7 @@
 export * from './bank-vault'
 import { Address, BigInt } from '@graphprotocol/graph-ts'
 import { withdrawalFeeFromReceipt } from '../helpers/withdrawal-fee'
+import { attachOwnerFlow } from '../helpers/vault-share-movement'
 import { loadMarketByBank } from '../helpers/market'
 import { getOrCreateGlobalState } from '../helpers/globalState'
 import { subtractGrossVaultBalance } from '../helpers/vault-ledger'
@@ -21,6 +22,9 @@ export function handleWithdrawalProcessed(event: WithdrawalProcessed): void {
     assert(infra !== null, 'Withdrawal fee recipient is not indexed')
     const fee = withdrawalFeeFromReceipt(event, event.params.owner, event.params.receiver,
       event.params.assetsPaid, event.params.sharesBurned, Address.fromBytes(market.asset), Address.fromBytes(infra!))
+    if (event.params.receiver.equals(event.params.owner)) {
+      attachOwnerFlow(event, event.params.owner, event.params.assetsPaid, event.params.sharesBurned, false, true)
+    }
     subtractGrossVaultBalance(market, fee)
     subtractVaultAssetsTotals(market, state, fee)
     market.save()

@@ -769,6 +769,24 @@ type MarketAPYSnapshot @entity(immutable: true) {
   apyLifetime: BigDecimal
 }
 
+"Share movements, including wallet-to-wallet transfers. Ordered by blockNumber, logIndex."
+type VaultShareMovement @entity(immutable: false) {
+  id: Bytes!
+  market: Market!
+  bank: Bytes!
+  from: Bytes!
+  to: Bytes!
+  shares: BigInt!
+  "Underlying amount on the associated self-funded deposit or withdrawal to the owner, if any."
+  assets: BigInt
+  "The owner's asset payment was matched against the transaction receipt during indexing."
+  receiptVerified: Boolean!
+  transactionHash: Bytes!
+  blockNumber: BigInt!
+  logIndex: BigInt!
+  timestamp: BigInt!
+}
+
 type VaultDeposit @entity(immutable: true) {
   "Transaction hash + log index"
   id: Bytes!

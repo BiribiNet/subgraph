@@ -640,6 +640,7 @@ templates:
         - Market
         - VaultDeposit
         - VaultWithdrawal
+        - VaultShareMovement
         - LargeWithdrawalRequest
         - User
         - UserMarketStats
